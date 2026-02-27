@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataPulse 進擊的新人</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary-blue: #1A56DB; /* 科技藍 */
+            --highlight-coral: #FF7F50; /* 珊瑚橘 */
+            --bg-color: #F3F4F6;
+            --card-bg: #FFFFFF;
+            --text-dark: #1F2937;
+            --text-gray: #6B7280;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .header-title {
+            text-align: center;
+            color: var(--primary-blue);
+            font-size: 1.8rem;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+
+        /* 卡片共用樣式 */
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            margin-top: 0;
+            margin-bottom: 16px;
+            color: var(--primary-blue);
+            border-bottom: 2px solid var(--bg-color);
+            padding-bottom: 8px;
+        }
+
+        /* 個人設定區 */
+        .name-input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #D1D5DB;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-blue);
+        }
+
+        button {
+            background-color: var(--primary-blue);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #1e40af;
+        }
+
+        .welcome-msg {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--highlight-coral);
+            display: none;
+        }
+
+        /* 進度儀表板 */
+        .dashboard {
+            text-align: center;
+        }
+
+        .progress-wrapper {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            margin: 0 auto 16px;
+        }
+
+        .progress-ring {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring__circle-bg {
+            fill: transparent;
+            stroke: #E5E7EB;
+            stroke-width: 8;
+        }
+
+        .progress-ring__circle {
+            fill: transparent;
+            stroke: var(--highlight-coral);
+            stroke-width: 8;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.5s ease;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-blue);
+        }
+
+        .motivational-text {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: var(--text-gray);
+        }
+
+        /* 任務清單 */
+        .task-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #F3F4F6;
+            cursor: pointer;
+        }
+
+        .task-item:last-child {
+            border-bottom: none;
+        }
+
+        .task-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            margin-right: 12px;
+            accent-color: var(--highlight-coral);
+            cursor: pointer;
+        }
+
+        .task-item label {
+            cursor: pointer;
+            flex: 1;
+            font-size: 1rem;
+            transition: color 0.2s;
+        }
+
+        .task-item.completed label {
+            text-decoration: line-through;
+            color: var(--text-gray);
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header-title">DataPulse 進擊的新人</div>
+
+    <div class="card">
+        <h2 class="card-title">個人設定</h2>
+        <div id="inputArea" class="name-input-group">
+            <input type="text" id="nameInput" placeholder="請輸入您的姓名">
+            <button onclick="saveName()">確認</button>
+        </div>
+        <div id="welcomeArea" class="welcome-msg"></div>
+    </div>
+
+    <div class="card dashboard">
+        <h2 class="card-title">進度儀表板</h2>
+        <div class="progress-wrapper">
+            <svg class="progress-ring">
+                <circle class="progress-ring__circle-bg" cx="80" cy="80" r="70"></circle>
+                <circle class="progress-ring__circle" cx="80" cy="80" r="70"></circle>
+            </svg>
+            <div class="progress-text" id="progressPercent">0%</div>
+        </div>
+        <div class="motivational-text" id="motivationalText">準備起飛</div>
+    </div>
+
+    <div class="card">
+        <h2 class="card-title">任務清單</h2>
+        <ul class="task-list" id="taskList">
+            </ul>
+    </div>
+</div>
+
+<script>
+    // 預設任務清單
+    const defaultTasks = [
+        { id: 'task1', text: '領取 Macbook Pro', completed: false },
+        { id: 'task2', text: '領取公司門禁卡', completed: false },
+        { id: 'task3', text: '加入公司 Slack 頻道', completed: false },
+        { id: 'task4', text: '修改密碼並設定兩階段認證', completed: false },
+        { id: 'task5', text: '完成新人必修課程', completed: false }
+    ];
+
+    // 圓環設定
+    const circle = document.querySelector('.progress-ring__circle');
+    const radius = circle.r.baseVal.value;
+    const circumference = radius * 2 * Math.PI;
+    circle.style.strokeDasharray = `${circumference} ${circumference}`;
+    circle.style.strokeDashoffset = circumference;
+
+    // 狀態變數
+    let userName = localStorage.getItem('datapulse_userName') || '';
+    let tasks = JSON.parse(localStorage.getItem('datapulse_tasks')) || defaultTasks;
+
+    // 初始化 App
+    function init() {
+        renderNameArea();
+        renderTasks();
+        updateProgress();
+    }
+
+    // 姓名設定區邏輯
+    function saveName() {
+        const input = document.getElementById('nameInput').value.trim();
+        if (input) {
+            userName = input;
+            localStorage.setItem('datapulse_userName', userName);
+            renderNameArea();
+        }
+    }
+
+    function renderNameArea() {
+        const inputArea = document.getElementById('inputArea');
+        const welcomeArea = document.getElementById('welcomeArea');
+        
+        if (userName) {
+            inputArea.style.display = 'none';
+            welcomeArea.style.display = 'block';
+            welcomeArea.textContent = `歡迎加入, ${userName}！`;
+        } else {
+            inputArea.style.display = 'flex';
+            welcomeArea.style.display = 'none';
+        }
+    }
+
+    // 任務清單邏輯
+    function renderTasks() {
+        const listEl = document.getElementById('taskList');
+        listEl.innerHTML = '';
+
+        tasks.forEach((task, index) => {
+            const li = document.createElement('li');
+            li.className = `task-item ${task.completed ? 'completed' : ''}`;
+            
+            li.innerHTML = `
+                <input type="checkbox" id="${task.id}" ${task.completed ? 'checked' : ''} onchange="toggleTask(${index})">
+                <label for="${task.id}">${task.text}</label>
+            `;
+            listEl.appendChild(li);
+        });
+    }
+
+    function toggleTask(index) {
+        tasks[index].completed = !tasks[index].completed;
+        localStorage.setItem('datapulse_tasks', JSON.stringify(tasks));
+        renderTasks(); // 重新渲染列表(為了加上刪除線樣式)
+        updateProgress(); // 更新進度條
+    }
+
+    // 進度條與鼓勵語錄邏輯
+    function updateProgress() {
+        const total = tasks.length;
+        const completed = tasks.filter(t => t.completed).length;
+        const percent = Math.round((completed / total) * 100);
+
+        // 更新圓環
+        const offset = circumference - (percent / 100) * circumference;
+        circle.style.strokeDashoffset = offset;
+
+        // 更新百分比文字
+        document.getElementById('progressPercent').textContent = `${percent}%`;
+
+        // 更新鼓勵語錄與彩帶特效
+        const textEl = document.getElementById('motivationalText');
+        if (percent === 0) {
+            textEl.textContent = '準備起飛';
+            textEl.style.color = 'var(--text-gray)';
+        } else if (percent > 0 && percent < 100) {
+            textEl.textContent = '漸入佳境';
+            textEl.style.color = 'var(--primary-blue)';
+        } else if (percent === 100) {
+            textEl.textContent = '你是 DataPulse 的一份子了！';
+            textEl.style.color = 'var(--highlight-coral)';
+            triggerConfetti();
+        }
+    }
+
+    // 彩帶特效
+    function triggerConfetti() {
+        const duration = 3 * 1000;
+        const animationEnd = Date.now() + duration;
+        const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+        function randomInRange(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        const interval = setInterval(function() {
+            const timeLeft = animationEnd - Date.now();
+
+            if (timeLeft <= 0) {
+                return clearInterval(interval);
+            }
+
+            const particleCount = 50 * (timeLeft / duration);
+            confetti(Object.assign({}, defaults, { particleCount,
+                origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }
+            }));
+            confetti(Object.assign({}, defaults, { particleCount,
+                origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }
+            }));
+        }, 250);
+    }
+
+    // 啟動 App
+    init();
+
+</script>
+</body>
+</html>
